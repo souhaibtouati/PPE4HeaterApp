@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    
+    <!-- Background circle -->
+    <path
+        android:fillColor="#FF6B35"
+        android:pathData="M100,100m-90,0a90,90 0,1 1,180 0a90,90 0,1 1,-180 0"/>
+    
+    <!-- Water droplet shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M100,45
+                         C100,45 70,85 70,105
+                         C70,122.5 83.5,136 100,136
+                         C116.5,136 130,122.5 130,105
+                         C130,85 100,45 100,45Z"/>
+    
+    <!-- Temperature waves inside droplet -->
+    <path
+        android:fillColor="#FF6B35"
+        android:fillAlpha="0.3"
+        android:pathData="M85,90
+                         Q90,85 95,90
+                         T105,90
+                         T115,90
+                         L115,95
+                         Q110,100 105,95
+                         T95,95
+                         T85,95
+                         Z"/>
+    
+    <path
+        android:fillColor="#FF6B35"
+        android:fillAlpha="0.4"
+        android:pathData="M85,100
+                         Q90,95 95,100
+                         T105,100
+                         T115,100
+                         L115,105
+                         Q110,110 105,105
+                         T95,105
+                         T85,105
+                         Z"/>
+    
+    <path
+        android:fillColor="#FF6B35"
+        android:fillAlpha="0.5"
+        android:pathData="M85,110
+                         Q90,105 95,110
+                         T105,110
+                         T115,110
+                         L115,115
+                         Q110,120 105,115
+                         T95,115
+                         T85,115
+                         Z"/>
+    
+    <!-- Temperature indicator line -->
+    <path
+        android:strokeColor="#FF6B35"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M100,70 L100,125"/>
+    
+    <!-- Temperature bulb at bottom -->
+    <path
+        android:fillColor="#FF6B35"
+        android:pathData="M100,125m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"/>
+    
+    <!-- Small degree marks -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M95,80 L97,80
+                         M95,90 L97,90
+                         M95,100 L97,100
+                         M95,110 L97,110
+                         M95,120 L97,120"/>
+</vector>
