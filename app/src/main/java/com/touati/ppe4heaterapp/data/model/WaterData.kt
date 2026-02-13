@@ -73,18 +73,18 @@ data class WaterTotals(
             totalsRegisters: Map<String, Int>, 
             dailyHistory: DailyWaterHistory? = null
         ): WaterTotals {
-            // Lifetime total (registers 1640-1641)
-            val lifetimeDl = readUint32(totalsRegisters, 1640)
-            
-            // Week total (registers 1646-1647) - or calculate from daily if unavailable
-            val weekDl = readUint32(totalsRegisters, 1646).takeIf { it > 0 }
+            // Week total (registers 1640-1641) — same offset pattern as energy 1512
+            val weekDl = readUint32(totalsRegisters, 1640).takeIf { it > 0 }
                 ?: (dailyHistory?.weekLiters?.times(10)?.toLong() ?: 0L)
             
-            // Year total (registers 1648-1649)
-            val yearDl = readUint32(totalsRegisters, 1648)
+            // Month total (registers 1642-1643)
+            val monthDl = readUint32(totalsRegisters, 1642)
             
-            // Month total (registers 1650-1651)
-            val monthDl = readUint32(totalsRegisters, 1650)
+            // Year total (registers 1646-1647)
+            val yearDl = readUint32(totalsRegisters, 1646)
+            
+            // Lifetime total (registers 1650-1651)
+            val lifetimeDl = readUint32(totalsRegisters, 1650)
             
             // Monthly history (registers 1652-1675, 12 months)
             val monthlyHistory = (0 until 12).map { monthOffset ->

@@ -73,18 +73,18 @@ data class EnergyTotals(
             totalsRegisters: Map<String, Int>, 
             dailyHistory: DailyEnergyHistory? = null
         ): EnergyTotals {
-            // Lifetime total (registers 1512-1513)
-            val lifetimeWh = readUint32(totalsRegisters, 1512)
-            
-            // Week total (registers 1518-1519) - or calculate from daily if unavailable
-            val weekWh = readUint32(totalsRegisters, 1518).takeIf { it > 0 }
+            // Week total (registers 1512-1513) — confirmed against LCD
+            val weekWh = readUint32(totalsRegisters, 1512).takeIf { it > 0 }
                 ?: (dailyHistory?.weekKwh?.times(1000)?.toLong() ?: 0L)
             
-            // Year total (registers 1520-1521)
-            val yearWh = readUint32(totalsRegisters, 1520)
+            // Month total (registers 1514-1515) — confirmed against LCD
+            val monthWh = readUint32(totalsRegisters, 1514)
             
-            // Month total (registers 1522-1523)
-            val monthWh = readUint32(totalsRegisters, 1522)
+            // Year total (registers 1518-1519) — confirmed against LCD
+            val yearWh = readUint32(totalsRegisters, 1518)
+            
+            // Lifetime total (registers 1522-1523)
+            val lifetimeWh = readUint32(totalsRegisters, 1522)
             
             // Monthly history (registers 1524-1547, 12 months)
             val monthlyHistory = (0 until 12).map { monthOffset ->

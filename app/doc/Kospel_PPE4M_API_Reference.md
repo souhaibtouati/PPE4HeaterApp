@@ -1,8 +1,7 @@
 # Kospel PPE4.M — Complete API & Register Reference
 
 **Version**: 2.0 — February 8, 2026
---- 
-The information in this document based on reverse engineering the communication, reading the documentation and validating with the hardware, some references and register mappings might be wrong. you are welcome to contribute if you have more information.
+**Source**: Reverse-engineered from firmware binary (`libPPE4Exp.so`) and hardware-validated against live device.
 
 ---
 
@@ -12,57 +11,12 @@ The information in this document based on reverse engineering the communication,
 |---|---|
 | Transport | HTTP (plain, no TLS) |
 | Default IP | Assigned via DHCP by router after WiFi pairing |
-| WiFi Setup AP | `ppe4_xxxxxxxx` (AP password: `12345678`, config page at `192.168.8.1`) |
+| WiFi Setup AP | `ppe4_0000xxxx` (AP password: `12345678`, config page at `192.168.8.1`) |
+| Discovery | Device hostname is `ppe4_0000xxxx` where xxxx is the module number (visible in LCD menu WIFI). Use mDNS or assign a static DHCP lease. |
 | Authentication | **None** — no API key, no token, no auth headers |
 | Timeout | Recommended 5 s for reads, 10 s for writes |
 
 ---
-
-### Device Discovery
-
-#### Automatic Discovery (UDP Broadcast)
-
-The Kospel PPE4.M WiFi module broadcasts its presence on the local network via UDP.
-Use that or mDNS.
-
-**Broadcast Details**:
-- **Protocol**: UDP
-- **Port**: 20001
-- **Broadcast Interval**: Periodic (typically every 5 seconds)
-- **Network**: Local subnet broadcast
-
-**Broadcast Packet Format**:
-
-The device sends a UDP broadcast packet containing a hex-encoded string with device information:
-
-```
-4b4f5350454c3a70706534345f3c534e3e3a312e352e30
-```
-
-**Decoding the Broadcast**:
-
-The hex string decodes to ASCII:
-```
-KOSPEL:ppe4_<SN>:<SW version>
-```
-
-**Format**: `KOSPEL:ppe4_[SERIAL_NUMBER]:[SW_VERSION]`
-
-- `KOSPEL`: Manufacturer identifier
-- `ppe4_`: Device model prefix
-- Serial number: 6 digits (e.g., `<SN>`)
-- Software version: Semantic version (e.g., `1.5.0`)
-
-#### Manual Discovery
-
-If automatic discovery doesn't work, or for manual configuration:
-
-1. Check your router's DHCP leases for devices named "Kospel" or similar
-2. Use network scanning tools (e.g., `nmap`, Fing, Advanced IP Scanner)
-3. Look for devices with open port 80 serving HTTP
-4. The WiFi module typically appears as "Kospel" or "ESP" in network device lists
-
-
 
 ## 2. Response Envelope
 
@@ -272,25 +226,16 @@ Returns 48 registers (1500–1547). Same 32-bit pair formula, **÷ 1000** for kW
 
 | Registers | Meaning (confirmed / probable) |
 |---|---|
-| 1500, 1501 | (unknown period — all 0 on new device) |
-| 1502, 1503 | (unknown period) |
-| 1504, 1505 | (unknown period) |
-| 1506, 1507 | (unknown period) |
-| 1508, 1509 | (unknown period) |
-| 1510, 1511 | (unknown period) |
-| **1512, 1513** | **Lifetime energy total** (probable) |
-| 1514, 1515 | Last year total / lifetime duplicate |
-| 1516, 1517 | Unknown period |
-| **1518, 1519** | **This week energy** (probable) |
-| **1520, 1521** | **This year energy** (confirmed by app) |
-| **1522, 1523** | **This month energy** (confirmed by app) |
-| 1524, 1525 | Last month energy |
-| 1526, 1527 | 2 months ago |
-| 1528, 1529 | 3 months ago |
-| ... | Continues in 2-register pairs |
-| 1546, 1547 | 12 months ago |
+| 1500–1511 | (unknown — all 0 on current device) |
+| **1512, 1513** | **Energy This Week** (confirmed: 69.1 kWh matched LCD) |
+| **1514, 1515** | **Energy This Month** (confirmed: 70.67 kWh matched LCD) |
+| 1516, 1517 | Last month energy (0 on new device) |
+| **1518, 1519** | **Energy This Year** (confirmed: 70.67 kWh matched LCD) |
+| 1520, 1521 | Last year energy (0 on new device) |
+| **1522, 1523** | **Energy Lifetime** (probable) |
+| 1524–1547 | Historical periods (all 0 on new device) |
 
-> To differentiate 1500–1519 precisely, wait for week/month/year boundaries and observe which registers reset.
+> Layout confirmed by matching register values against LCD display readings (Feb 2026).
 
 ---
 
@@ -302,7 +247,7 @@ Returns 30 registers (1576–1605). Same register pair structure, but **÷ 10** 
 
 | Registers | Formula | Meaning |
 |---|---|---|
-| 1576, 1577 | — | (header / padding — skip) |
+| 1576, 1577 | — | Header: day of week (1576) and month (1577) |
 | **1578**, **1579** | `(r1579 << 16 \| r1578) / 10` | **Water today** (L) |
 | 1580, 1581 | `(r1581 << 16 \| r1580) / 10` | Water yesterday |
 | 1582, 1583 | `(r1583 << 16 \| r1582) / 10` | Water 2 days ago |
@@ -331,17 +276,14 @@ Returns 48 registers (1628–1675). Same structure as energy period totals but *
 
 | Registers | Meaning (confirmed / probable) |
 |---|---|
-| 1628–1639 | Extended period totals (mirror of 1500–1511 pattern) |
-| **1640, 1641** | **Lifetime water total** (probable — mirrors 1512) |
-| 1642, 1643 | Last year / lifetime duplicate |
-| 1644, 1645 | Unknown period |
-| **1646, 1647** | **This week water** (probable — mirrors 1518) |
-| **1648, 1649** | **This year water** (confirmed by app) |
-| **1650, 1651** | **This month water** (confirmed by app) |
-| 1652, 1653 | Last month water |
-| 1654, 1655 | 2 months ago |
-| ... | Continues in pairs |
-| 1674, 1675 | 12 months ago |
+| 1628–1639 | (unknown — all 0 on current device) |
+| **1640, 1641** | **Water This Week** (same offset pattern as energy 1512) |
+| **1642, 1643** | **Water This Month** (same offset as energy 1514) |
+| 1644, 1645 | Last month water (0 on new device) |
+| **1646, 1647** | **Water This Year** (same offset as energy 1518) |
+| 1648, 1649 | Last year water (0 on new device) |
+| **1650, 1651** | **Water Lifetime** (probable) |
+| 1652–1675 | Historical periods (all 0 on new device) |
 
 ---
 
@@ -492,19 +434,103 @@ data class Settings(
 
 data class EnergyStats(
     val dailyKwh: List<Double>,     // 13 days, index 0 = today
-    val thisYearKwh: Double,        // reg 1520/1521
-    val thisMonthKwh: Double,       // reg 1522/1523
+    val thisWeekKwh: Double,        // reg 1512/1513 (confirmed)
+    val thisMonthKwh: Double,       // reg 1514/1515 (confirmed)
+    val thisYearKwh: Double,        // reg 1518/1519 (confirmed)
+    val lifetimeKwh: Double,        // reg 1522/1523 (probable)
     val monthlyKwh: List<Double>,   // up to 12 previous months
-    val lifetimeKwh: Double,        // reg 1512/1513
 )
 
 data class WaterStats(
     val dailyL: List<Double>,       // 13 days, index 0 = today
-    val thisYearL: Double,          // reg 1648/1649
-    val thisMonthL: Double,         // reg 1650/1651
+    val thisWeekL: Double,          // reg 1640/1641
+    val thisMonthL: Double,         // reg 1642/1643
+    val thisYearL: Double,          // reg 1646/1647
+    val lifetimeL: Double,          // reg 1650/1651 (probable)
     val monthlyL: List<Double>,     // up to 12 previous months
-    val lifetimeL: Double,          // reg 1640/1641 (probable)
 )
+```
+
+### Parsing Example
+
+```kotlin
+fun parseLiveData(res: Map<String, Int>): LiveData {
+    val r = { key: Int -> res[key.toString()] ?: 0 }
+    val u32 = { low: Int -> (r(low + 1).toLong() shl 16) or r(low).toLong() }
+
+    val statusWord = u32(1128)
+    val errorWord1 = u32(1130)
+    val errorWord2 = u32(1132)
+
+    return LiveData(
+        statusWord = statusWord,
+        errorWord1 = errorWord1,
+        errorWord2 = errorWord2,
+        inletTemp = r(1134) / 10.0,
+        outletTemp = r(1135) / 10.0,
+        flowRate = r(1137) / 10.0,
+        powerKw = r(1138) / 1000.0,
+        setpoint = r(1140) / 10.0,
+        heatingStage = r(1141),
+        selectedPowerKw = r(1144) / 1000.0,
+        deviceTime = LocalDateTime.of(
+            r(1146) + 2000, r(1147), r(1148),
+            r(1150), r(1151), r(1152)
+        ),
+        isHeating = r(1141) != 0,
+        isPowerLimited = (statusWord and (1L shl 5)) != 0L,
+        isTempLocked = (statusWord and (1L shl 11)) != 0L,
+        hasError1 = errorWord1 != 0L,
+        hasError2 = errorWord2 != 0L,
+    )
+}
+
+fun parseEnergyDaily(res: Map<String, Int>): List<Double> {
+    return (0 until 13).map { day ->
+        val baseReg = 1450 + (day * 2)
+        val low = res[baseReg.toString()] ?: 0
+        val high = res[(baseReg + 1).toString()] ?: 0
+        ((high.toLong() shl 16) or low.toLong()) / 1000.0
+    }
+}
+
+fun parseWaterDaily(res: Map<String, Int>): List<Double> {
+    return (0 until 13).map { day ->
+        val baseReg = 1578 + (day * 2)
+        val low = res[baseReg.toString()] ?: 0
+        val high = res[(baseReg + 1).toString()] ?: 0
+        ((high.toLong() shl 16) or low.toLong()) / 10.0
+    }
+}
+```
+
+### Write Example
+
+```kotlin
+suspend fun setTemperature(
+    host: String,
+    targetDeg: Double,
+    profile1Deg: Double,
+    profile2Deg: Double,
+    profile3Deg: Double,
+    mode: Int = 0
+) {
+    val body = JSONObject().apply {
+        put("1390", mode)
+        put("1391", (targetDeg * 10).toInt())
+        put("1392", (profile1Deg * 10).toInt())
+        put("1393", (profile2Deg * 10).toInt())
+        put("1394", (profile3Deg * 10).toInt())
+    }
+
+    val request = Request.Builder()
+        .url("http://$host/api/write")
+        .post(body.toString().toRequestBody("application/json".toMediaType()))
+        .build()
+
+    httpClient.newCall(request).execute()
+    delay(200) // firmware needs time to apply
+}
 ```
 
 ---
@@ -519,7 +545,7 @@ data class WaterStats(
 
 ---
 
-## 9. Complete Register Map (to be confirmed)
+## 9. Complete Register Map
 
 ### Live Data Endpoint (`/api/1128/25`)
 
@@ -578,13 +604,13 @@ data class WaterStats(
 
 | Registers (low, high) | Period |
 |---|---|
-| 1512, 1513 | Lifetime total (probable) |
-| 1518, 1519 | This week (probable) |
-| 1520, 1521 | This year |
-| 1522, 1523 | This month |
-| 1524, 1525 | Last month |
-| ... (2 regs per month) | ... |
-| 1546, 1547 | 12 months ago |
+| 1512, 1513 | This week (confirmed) |
+| 1514, 1515 | This month (confirmed) |
+| 1516, 1517 | Last month |
+| 1518, 1519 | This year (confirmed) |
+| 1520, 1521 | Last year |
+| 1522, 1523 | Lifetime (probable) |
+| 1524–1547 | Historical periods |
 
 ### Water Daily (`/api/1576/30`) — ÷ 10 → L
 
@@ -600,13 +626,13 @@ data class WaterStats(
 
 | Registers (low, high) | Period |
 |---|---|
-| 1640, 1641 | Lifetime total (probable — mirrors 1512) |
-| 1646, 1647 | This week (probable — mirrors 1518) |
-| 1648, 1649 | This year |
-| 1650, 1651 | This month |
-| 1652, 1653 | Last month |
-| ... (2 regs per month) | ... |
-| 1674, 1675 | 12 months ago |
+| 1640, 1641 | This week |
+| 1642, 1643 | This month |
+| 1644, 1645 | Last month |
+| 1646, 1647 | This year |
+| 1648, 1649 | Last year |
+| 1650, 1651 | Lifetime (probable) |
+| 1652–1675 | Historical periods |
 
 ---
 
